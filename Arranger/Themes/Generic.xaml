@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<!-- Colours taken from StartVista FileExplorerView / generic.xaml -->
+	<LinearGradientBrush x:Key="WindowBackgroundBrush" StartPoint="0,0" EndPoint="0.1,0.9">
+		<GradientStop Color="#4D5563" Offset="0" />
+		<GradientStop Color="#343F4F" Offset="1" />
+	</LinearGradientBrush>
+
+	<LinearGradientBrush x:Key="SelectedButtonBrush" StartPoint="0,0" EndPoint="0,1">
+		<GradientStop Color="#FF21409D" Offset="0.0" />
+		<GradientStop Color="#FF6394F0" Offset="1.0" />
+	</LinearGradientBrush>
+
+	<SolidColorBrush x:Key="SelectedButtonTextBrush" Color="#FFECFFFF" />
+	<SolidColorBrush x:Key="PaneBackgroundBrush" Color="#33FFFFFF" />
+
+	<Style x:Key="PaneHeaderBorder" TargetType="Border">
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="5" />
+		<Setter Property="BorderBrush" Value="DarkGray" />
+		<Setter Property="Background" Value="{StaticResource SelectedButtonBrush}" />
+		<Setter Property="Margin" Value="3" />
+		<Setter Property="Padding" Value="8,4" />
+	</Style>
+
+	<Style x:Key="PaneHeaderText" TargetType="TextBlock">
+		<Setter Property="Foreground" Value="{StaticResource SelectedButtonTextBrush}" />
+		<Setter Property="HorizontalAlignment" Value="Center" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+		<Setter Property="TextTrimming" Value="CharacterEllipsis" />
+	</Style>
+
+</ResourceDictionary>

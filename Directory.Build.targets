@@ -1,0 +1,13 @@
+<Project>
+
+  <!--
+    Workaround for Microsoft.WindowsAppSDK.WinUI 1.8: its GetVCInstallPath target looks for
+    $(VsInstallRoot)\VC\Tools\MSVC to locate vcmeta.dll and crashes (MSB4018,
+    DirectoryNotFoundException) when Visual Studio has no C++ toolset installed.
+    vcmeta.dll is only needed for C++/WinRT XAML projects; for C# projects the paths are
+    left empty (as under `dotnet build`), so the target is replaced with a no-op here.
+    This file is imported after NuGet package targets, so this definition wins.
+  -->
+  <Target Name="GetVCInstallPath" />
+
+</Project>

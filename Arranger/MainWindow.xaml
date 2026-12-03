@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+	x:Class="Arranger.MainWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:model="using:Arranger.Model"
+	xmlns:conv="using:Arranger.View.Converters"
+	xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+	Title="Arranger">
+
+	<Grid
+		x:Name="RootGrid"
+		Background="{StaticResource WindowBackgroundBrush}"
+		RequestedTheme="Dark"
+		PreviewKeyDown="RootGrid_PreviewKeyDown">
+
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="2*" MinWidth="200" />
+			<ColumnDefinition Width="Auto" />
+			<ColumnDefinition Width="3*" MinWidth="200" />
+			<ColumnDefinition Width="Auto" />
+			<ColumnDefinition Width="2*" MinWidth="200" />
+		</Grid.ColumnDefinitions>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="*" />
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="Auto" />
+		</Grid.RowDefinitions>
+
+		<!-- Headers -->
+		<Border Grid.Column="0" Grid.Row="0" Style="{StaticResource PaneHeaderBorder}">
+			<TextBlock Text="{x:Bind ViewModel.SourceHeader, Mode=OneWay}" Style="{StaticResource PaneHeaderText}" />
+		</Border>
+
+		<controls:Segmented
+			Grid.Column="2" Grid.Row="0"
+			HorizontalAlignment="Center"
+			Margin="3"
+			SelectedIndex="{x:Bind ViewModel.Preview.ViewModeIndex, Mode=TwoWay}">
+			<controls:SegmentedItem Content="Content preview" />
+			<controls:SegmentedItem Content="Binary mode" />
+			<controls:SegmentedItem Content="Full text" />
+			<controls:SegmentedItem Content="Extracted text" />
+			<controls:SegmentedItem Content="Properties" />
+		</controls:Segmented>
+
+		<Border Grid.Column="4" Grid.Row="0" Style="{StaticResource PaneHeaderBorder}">
+			<TextBlock Text="{x:Bind ViewModel.DestinationHeader, Mode=OneWay}" Style="{StaticResource PaneHeaderText}" />
+		</Border>
+
+		<!-- Left: source folder tree with files -->
+		<TreeView
+			x:Name="SourceTree"
+			Grid.Column="0" Grid.Row="1"
+			Margin="3"
+			Background="{StaticResource PaneBackgroundBrush}"
+			CornerRadius="4"
+			SelectionMode="Single"
+			ItemsSource="{x:Bind ViewModel.SourceRoots}"
+			Expanding="SourceTree_Expanding"
+			SelectionChanged="SourceTree_SelectionChanged"
+			RightTapped="SourceTree_RightTapped">
+			<TreeView.ItemTemplate>
+				<DataTemplate x:DataType="model:SourceNode">
+					<TreeViewItem
+						ItemsSource="{x:Bind Children}"
+						HasUnrealizedChildren="{x:Bind HasUnrealizedChildren, Mode=OneWay}"
+						IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<FontIcon Glyph="{x:Bind Glyph}" FontSize="14" />
+							<TextBlock Text="{x:Bind Name}" />
+							<TextBlock Text="{x:Bind Details}" Opacity="0.6" />
+						</StackPanel>
+					</TreeViewItem>
+				</DataTemplate>
+			</TreeView.ItemTemplate>
+		</TreeView>
+
+		<controls:GridSplitter
+			Grid.Column="1" Grid.Row="1"
+			Width="6"
+			ResizeBehavior="BasedOnAlignment"
+			ResizeDirection="Auto"
+			Background="Transparent" />
+
+		<!-- Middle: content preview (same modes as StartVista FileExplorerView) -->
+		<Grid Grid.Column="2" Grid.Row="1" Margin="3">
+			<TextBox
+				Text="{x:Bind ViewModel.Preview.TextPreview, Mode=OneWay}"
+				Visibility="{x:Bind ViewModel.Preview.ShowMonochromeText, Mode=OneWay}"
+				IsReadOnly="True"
+				AcceptsReturn="True"
+				TextWrapping="Wrap"
+				Background="{StaticResource PaneBackgroundBrush}"
+				Foreground="White"
+				FontFamily="{x:Bind ViewModel.Preview.Font, Mode=OneWay}"
+				FontSize="{x:Bind ViewModel.Preview.TextSize, Mode=OneWay}"
+				ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+				ScrollViewer.VerticalScrollBarVisibility="Auto" />
+
+			<ScrollViewer
+				Visibility="{x:Bind ViewModel.Preview.ShowColoredText, Mode=OneWay}"
+				Background="Black"
+				CornerRadius="4"
+				HorizontalScrollBarVisibility="Auto"
+				HorizontalScrollMode="Auto"
+				VerticalScrollBarVisibility="Auto">
+				<RichTextBlock
+					x:Name="RichPreview"
+					Foreground="White"
+					FontFamily="Lucida Console"
+					FontSize="11"
+					Padding="6"
+					TextWrapping="NoWrap"
+					IsTextSelectionEnabled="True" />
+			</ScrollViewer>
+
+			<Image
+				Source="{x:Bind ViewModel.Preview.ImagePreview, Mode=OneWay}"
+				Visibility="{x:Bind ViewModel.Preview.ShowImage, Mode=OneWay}"
+				Stretch="Uniform" />
+
+			<ProgressRing
+				IsActive="{x:Bind ViewModel.Preview.IsBusy, Mode=OneWay}"
+				Width="48" Height="48"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center" />
+		</Grid>
+
+		<controls:GridSplitter
+			Grid.Column="3" Grid.Row="1"
+			Width="6"
+			ResizeBehavior="BasedOnAlignment"
+			ResizeDirection="Auto"
+			Background="Transparent" />
+
+		<!-- Right: destination folder tree under <disk>:\Structured -->
+		<TreeView
+			x:Name="DestinationTree"
+			Grid.Column="4" Grid.Row="1"
+			Margin="3"
+			Background="{StaticResource PaneBackgroundBrush}"
+			CornerRadius="4"
+			SelectionMode="Single"
+			ItemsSource="{x:Bind ViewModel.DestinationRoots}"
+			SelectionChanged="DestinationTree_SelectionChanged"
+			RightTapped="DestinationTree_RightTapped">
+			<TreeView.ItemTemplate>
+				<DataTemplate x:DataType="model:DestinationNode">
+					<TreeViewItem
+						ItemsSource="{x:Bind Children}"
+						IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}">
+						<StackPanel Orientation="Horizontal" Spacing="8" Opacity="{x:Bind Opacity, Mode=OneWay}">
+							<FontIcon Glyph="{x:Bind Glyph}" FontSize="14" />
+							<TextBlock Text="{x:Bind Name}" />
+						</StackPanel>
+					</TreeViewItem>
+				</DataTemplate>
+			</TreeView.ItemTemplate>
+		</TreeView>
+
+		<!-- Status: target, dates, commands -->
+		<Grid
+			Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="2"
+			Margin="3"
+			Padding="10,6"
+			CornerRadius="4"
+			Background="{StaticResource PaneBackgroundBrush}"
+			ColumnSpacing="16"
+			RowSpacing="4">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*" />
+				<ColumnDefinition Width="Auto" />
+			</Grid.ColumnDefinitions>
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="Auto" />
+			</Grid.RowDefinitions>
+
+			<StackPanel Grid.Column="0" Grid.Row="0" Orientation="Horizontal" Spacing="12">
+				<TextBlock Text="Target" Opacity="0.7" />
+				<TextBlock Text="{x:Bind ViewModel.TargetText, Mode=OneWay}" FontWeight="SemiBold" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" />
+				<TextBlock Text="{x:Bind ViewModel.YearText, Mode=OneWay}" Opacity="0.7" />
+			</StackPanel>
+
+			<StackPanel Grid.Column="0" Grid.Row="1" Orientation="Horizontal" Spacing="24">
+				<TextBlock Text="{x:Bind ViewModel.SourceDateText, Mode=OneWay}" />
+				<TextBlock Text="{x:Bind ViewModel.DestinationDateText, Mode=OneWay}" />
+				<Border
+					Visibility="{x:Bind conv:BindingHelpers.IsVisible(ViewModel.Comparison), Mode=OneWay}"
+					Background="{x:Bind conv:BindingHelpers.ComparisonBrush(ViewModel.Comparison), Mode=OneWay}"
+					CornerRadius="4"
+					Padding="10,0">
+					<TextBlock Text="{x:Bind ViewModel.ComparisonText, Mode=OneWay}" Foreground="Black" FontWeight="Bold" />
+				</Border>
+			</StackPanel>
+
+			<StackPanel Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+				<Button Content="Move (M)" Command="{x:Bind ViewModel.MoveCommand}" Margin="3,0" MinWidth="96" />
+				<Button Content="Replace (R)" Command="{x:Bind ViewModel.ReplaceCommand}" Margin="3,0" MinWidth="96" />
+				<Button Content="Delete (D)" Command="{x:Bind ViewModel.DeleteCommand}" Margin="3,0" MinWidth="96" />
+				<Button Content="Fork (F)" Command="{x:Bind ViewModel.ForkCommand}" Margin="3,0" MinWidth="96" />
+			</StackPanel>
+		</Grid>
+
+		<InfoBar
+			x:Name="MessageBar"
+			Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="3"
+			Margin="3"
+			IsOpen="False"
+			Severity="Error" />
+	</Grid>
+</Window>
