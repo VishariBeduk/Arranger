@@ -231,7 +231,8 @@ namespace Arranger.ViewModel
 			if (fi != null)
 			{
 				fi.Refresh();
-				SourceDateText = "Source created  " + fi.CreationTime.ToString("yyyy/MM/dd  HH:mm:ss");
+				SourceDateText = "Source created  " + fi.CreationTime.ToString("yyyy/MM/dd  HH:mm:ss")
+					+ "    modified  " + fi.LastWriteTime.ToString("yyyy/MM/dd  HH:mm:ss");
 			}
 
 			if (fi == null)
@@ -258,8 +259,10 @@ namespace Arranger.ViewModel
 
 				if (TargetExists)
 				{
-					DestinationDateText = "Destination created  " + target.CreationTime.ToString("yyyy/MM/dd  HH:mm:ss");
-					Comparison = Compare(fi.CreationTime, target.CreationTime);
+					DestinationDateText = "Destination created  " + target.CreationTime.ToString("yyyy/MM/dd  HH:mm:ss")
+						+ "    modified  " + target.LastWriteTime.ToString("yyyy/MM/dd  HH:mm:ss");
+					// LastWriteTime: CreationTime only tells which copy was made last
+					Comparison = Compare(fi.LastWriteTime, target.LastWriteTime);
 				}
 				TargetPath = path;
 			}
@@ -270,14 +273,13 @@ namespace Arranger.ViewModel
 
 		private static DateComparison Compare(DateTime source, DateTime destination)
 		{
-			// file systems differ in precision, so compare per second
-			long s = source.Ticks / TimeSpan.TicksPerSecond;
-			long d = destination.Ticks / TimeSpan.TicksPerSecond;
-			if (s > d)
+			// File systems differ in precision: FAT/exFAT store modified times in 2-second steps
+			TimeSpan difference = source - destination;
+			if (difference >= TimeSpan.FromSeconds(2))
 			{
 				return DateComparison.SourceNewer;
 			}
-			if (s < d)
+			if (difference <= TimeSpan.FromSeconds(-2))
 			{
 				return DateComparison.SourceOlder;
 			}

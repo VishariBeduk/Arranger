@@ -48,6 +48,15 @@ namespace Arranger.Model
 			}
 
 			fi.Refresh();
+			return GetFileSystemDate(fi);
+		}
+
+		/// <summary>
+		/// The earliest of CreationTime and LastWriteTime. A copied file gets a new CreationTime
+		/// but keeps its LastWriteTime, which is also the date Windows Explorer shows.
+		/// </summary>
+		public static OriginalDate GetFileSystemDate(FileInfo fi)
+		{
 			DateTime created = fi.CreationTime;
 			DateTime modified = fi.LastWriteTime;
 			if (modified < created)

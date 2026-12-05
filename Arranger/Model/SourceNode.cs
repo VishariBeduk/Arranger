@@ -55,7 +55,8 @@ namespace Arranger.Model
 		}
 
 		/// <summary>
-		/// Shown after the name of a file: creation date, same format as StartVista's file list.
+		/// Shown after the name of a file: the earliest of created and modified, with a four-digit year.
+		/// (CreationTime alone is the date of the last copy, not of the file.)
 		/// </summary>
 		public string Details
 		{
@@ -67,7 +68,7 @@ namespace Arranger.Model
 				}
 				try
 				{
-					return File.CreationTime.ToString("yy/MM/dd HH:mm");
+					return FileDating.GetFileSystemDate(File).Date.ToString("yyyy/MM/dd HH:mm");
 				}
 				catch
 				{

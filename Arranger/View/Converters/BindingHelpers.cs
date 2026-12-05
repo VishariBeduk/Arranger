@@ -10,9 +10,9 @@ namespace Arranger.View.Converters
 	/// </summary>
 	public static class BindingHelpers
 	{
-		private static readonly SolidColorBrush newerBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0x4C, 0xD9, 0x64));
-		private static readonly SolidColorBrush olderBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xFF, 0x9F, 0x0A));
-		private static readonly SolidColorBrush equalBrush = new SolidColorBrush(Colors.LightGray);
+		private static readonly SolidColorBrush newerBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0x6C, 0xCB, 0x8A));
+		private static readonly SolidColorBrush olderBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xF2, 0xB4, 0x5C));
+		private static readonly SolidColorBrush equalBrush = new SolidColorBrush(ColorHelper.FromArgb(0xFF, 0xA8, 0xB0, 0xBC));
 		private static readonly SolidColorBrush noneBrush = new SolidColorBrush(Colors.Transparent);
 
 		public static SolidColorBrush ComparisonBrush(DateComparison comparison)
@@ -40,29 +40,34 @@ namespace Arranger.View.Converters
 		}
 
 		/// <summary>
-		/// Colours of StartVista's GetTextBoxPresentationColor.
+		/// Colours of StartVista's GetTextBoxPresentationColor, softened for the dark theme.
 		/// </summary>
 		public static SolidColorBrush RichTextBrush(Arranger.Model.Binary.Col color)
 		{
 			switch (color)
 			{
 				case Arranger.Model.Binary.Col.White:
-					return new SolidColorBrush(Colors.White);
+					return Rgb(0xE6, 0xE8, 0xEB);
 				case Arranger.Model.Binary.Col.Red:
-					return new SolidColorBrush(Colors.Red);
+					return Rgb(0xFF, 0x7B, 0x72);
 				case Arranger.Model.Binary.Col.Green:
-					return new SolidColorBrush(Colors.LightGreen);
+					return Rgb(0x7E, 0xE7, 0x87);
 				case Arranger.Model.Binary.Col.Blue:
-					return new SolidColorBrush(Colors.LightBlue);
+					return Rgb(0x79, 0xC0, 0xFF);
 				case Arranger.Model.Binary.Col.Brown:
-					return new SolidColorBrush(Colors.Chocolate);
+					return Rgb(0xE3, 0xA0, 0x5B);
 				case Arranger.Model.Binary.Col.Cyan:
-					return new SolidColorBrush(Colors.DarkCyan);
+					return Rgb(0x56, 0xD4, 0xDD);
 				case Arranger.Model.Binary.Col.Gray:
-					return new SolidColorBrush(Colors.LightGray);
+					return Rgb(0xB1, 0xBA, 0xC4);
 				default:
-					return new SolidColorBrush(Colors.DarkGray);
+					return Rgb(0x6E, 0x76, 0x81);
 			}
+		}
+
+		private static SolidColorBrush Rgb(byte r, byte g, byte b)
+		{
+			return new SolidColorBrush(ColorHelper.FromArgb(0xFF, r, g, b));
 		}
 	}
 }

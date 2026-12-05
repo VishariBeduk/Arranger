@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Windows.Graphics;
 using Windows.System;
 using Windows.UI.Core;
 
@@ -32,7 +33,7 @@ namespace Arranger
 
 			ErrorCollector.Instance.Configurate(this);
 
-			AppWindow.Resize(new Windows.Graphics.SizeInt32(1600, 900));
+			RestorePlacement();
 			string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Arranger.ico");
 			if (File.Exists(icon))
 			{
@@ -43,6 +44,90 @@ namespace Arranger
 			ViewModel.SourceSelectionRequested += OnSourceSelectionRequested;
 			RootGrid.Loaded += RootGrid_Loaded;
 		}
+
+		#region Window placement
+
+		private RectInt32 normalBounds;
+
+		/// <summary>
+		/// Starts with the size and position of the last session, as long as that rectangle is
+		/// still on a connected display; otherwise with the default size.
+		/// </summary>
+		private void RestorePlacement()
+		{
+			WindowPlacement placement = WindowPlacement.Load();
+			RectInt32 bounds = placement != null
+				? new RectInt32(placement.X, placement.Y, placement.Width, placement.Height)
+				: default;
+
+			if (placement != null && DisplayArea.GetFromRect(bounds, DisplayAreaFallback.None) != null)
+			{
+				AppWindow.MoveAndResize(bounds);
+				normalBounds = bounds;
+				if (placement.IsMaximized && AppWindow.Presenter is OverlappedPresenter presenter)
+				{
+					presenter.Maximize();
+				}
+			}
+			else
+			{
+				AppWindow.Resize(new SizeInt32(1600, 900));
+			}
+
+			RememberNormalBounds();
+			AppWindow.Changed += AppWindow_Changed;
+			Closed += MainWindow_Closed;
+		}
+
+		private bool IsNormalState(out bool maximized)
+		{
+			maximized = false;
+			if (AppWindow.Presenter is OverlappedPresenter presenter)
+			{
+				maximized = presenter.State == OverlappedPresenterState.Maximized;
+				return presenter.State == OverlappedPresenterState.Restored;
+			}
+			return false;
+		}
+
+		/// <summary>
+		/// Only bounds of the restored window are kept, so maximizing, minimizing or F11 does not
+		/// overwrite the size to come back to.
+		/// </summary>
+		private void RememberNormalBounds()
+		{
+			if (IsNormalState(out _))
+			{
+				normalBounds = new RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+			}
+		}
+
+		private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
+		{
+			if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange)
+			{
+				RememberNormalBounds();
+			}
+		}
+
+		private void MainWindow_Closed(object sender, WindowEventArgs args)
+		{
+			RememberNormalBounds();
+			IsNormalState(out bool maximized);
+			if (normalBounds.Width > 0 && normalBounds.Height > 0)
+			{
+				new WindowPlacement
+				{
+					X = normalBounds.X,
+					Y = normalBounds.Y,
+					Width = normalBounds.Width,
+					Height = normalBounds.Height,
+					IsMaximized = maximized
+				}.Save();
+			}
+		}
+
+		#endregion
 
 		#region Startup
 
@@ -182,11 +267,20 @@ namespace Arranger
 			}
 		}
 
+		/// <summary>
+		/// TreeView.SelectedItem still holds the previous item while SelectionChanged is raised,
+		/// so the new selection is taken from args.AddedItems.
+		/// </summary>
+		private static T NewSelection<T>(TreeViewSelectionChangedEventArgs args) where T : class
+		{
+			return args.AddedItems.Count > 0 ? args.AddedItems[args.AddedItems.Count - 1] as T : null;
+		}
+
 		private void SourceTree_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
 		{
 			if (!syncingSelection)
 			{
-				ViewModel.SelectedSourceNode = sender.SelectedItem as SourceNode;
+				ViewModel.SelectedSourceNode = NewSelection<SourceNode>(args);
 			}
 		}
 
@@ -205,7 +299,7 @@ namespace Arranger
 
 		private void DestinationTree_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
 		{
-			ViewModel.SelectedDestinationNode = sender.SelectedItem as DestinationNode;
+			ViewModel.SelectedDestinationNode = NewSelection<DestinationNode>(args);
 		}
 
 		private void SourceTree_RightTapped(object sender, RightTappedRoutedEventArgs e)

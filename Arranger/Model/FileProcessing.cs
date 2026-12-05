@@ -162,7 +162,8 @@ namespace Arranger.Model
 			sb.AppendLine("File name = " + fileInfo.Name.Replace(fileInfo.Extension, string.Empty));
 			sb.AppendLine("Extension = " + fileInfo.Extension.Replace(".", string.Empty));
 			sb.AppendLine("Size = " + fileInfo.Length);
-			sb.AppendLine("CreationTime = " + fileInfo.CreationTime.ToString("yy/MM/dd HH:mm:ss"));
+			sb.AppendLine("CreationTime = " + fileInfo.CreationTime.ToString("yyyy/MM/dd HH:mm:ss"));
+			sb.AppendLine("LastWriteTime = " + fileInfo.LastWriteTime.ToString("yyyy/MM/dd HH:mm:ss"));
 			sb.AppendLine("Attributes = " + fileInfo.Attributes.ToString());
 
 			return sb.ToString();
