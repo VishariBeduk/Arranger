@@ -227,6 +227,7 @@
 				<Button Content="Move (M)" Command="{x:Bind ViewModel.MoveCommand}" Style="{StaticResource PrimaryCommandButton}" />
 				<Button Content="Replace (R)" Command="{x:Bind ViewModel.ReplaceCommand}" Style="{StaticResource CommandButton}" />
 				<Button Content="Fork (F)" Command="{x:Bind ViewModel.ForkCommand}" Style="{StaticResource CommandButton}" />
+				<Button Content="Check (C)" Command="{x:Bind ViewModel.CheckCommand}" Style="{StaticResource CommandButton}" />
 				<Button Content="Delete (D)" Command="{x:Bind ViewModel.DeleteCommand}" Style="{StaticResource DangerCommandButton}" />
 			</StackPanel>
 		</Grid>

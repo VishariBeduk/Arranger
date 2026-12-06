@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Visual Studio debug profiles: may hold FILEINDEXER_CONNECTION with a password
+**/Properties/launchSettings.json

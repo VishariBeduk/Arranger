@@ -1,4 +1,5 @@
 using Arranger.Model;
+using Arranger.Model.Indexing;
 using Arranger.Model.Support;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,6 +31,7 @@ namespace Arranger.ViewModel
 			ReplaceCommand = new RelayCommand(OnReplace, CanReplace);
 			DeleteCommand = new RelayCommand(OnDelete, HasFile);
 			ForkCommand = new RelayCommand(OnFork, HasFile);
+			CheckCommand = new RelayCommand(OnCheck, CanCheck);
 			RefreshCommand = new RelayCommand(Refresh);
 		}
 
@@ -42,12 +44,18 @@ namespace Arranger.ViewModel
 		public RelayCommand ReplaceCommand { get; }
 		public RelayCommand DeleteCommand { get; }
 		public RelayCommand ForkCommand { get; }
+		public RelayCommand CheckCommand { get; }
 		public RelayCommand RefreshCommand { get; }
 
 		/// <summary>
 		/// Raised when the view model changes the source selection (after M / R / D), so the view selects that node.
 		/// </summary>
 		public event Action<SourceNode> SourceSelectionRequested;
+
+		/// <summary>
+		/// Raised on the UI thread when C has found the registrations of the selected file, so the view shows them.
+		/// </summary>
+		public event Action<FileCheckResult> CheckCompleted;
 
 		public string Title => Context == null ? "Arranger" : "Arranger - " + Context.SourceFolder;
 		public string SourceHeader => Context == null ? "Source" : "Source  " + Context.SourceFolder;
@@ -368,6 +376,7 @@ namespace Arranger.ViewModel
 			ReplaceCommand.NotifyCanExecuteChanged();
 			DeleteCommand.NotifyCanExecuteChanged();
 			ForkCommand.NotifyCanExecuteChanged();
+			CheckCommand.NotifyCanExecuteChanged();
 		}
 
 		private bool HasFile()
@@ -450,6 +459,41 @@ namespace Arranger.ViewModel
 			if (HasFile())
 			{
 				FileOperations.Fork(SelectedFile.FullName);
+			}
+		}
+
+		private bool checking;
+
+		private bool CanCheck()
+		{
+			return HasFile() && !checking;
+		}
+
+		/// <summary>
+		/// C: checksum of the selected file and lookup of all its registrations in the FileIndexer database.
+		/// </summary>
+		private async void OnCheck()
+		{
+			if (!CanCheck())
+			{
+				return;
+			}
+			string path = SelectedFile.FullName;
+			checking = true;
+			CheckCommand.NotifyCanExecuteChanged();
+			try
+			{
+				FileCheckResult result = await Task.Run(() => FileIndexRepository.Check(path));
+				CheckCompleted?.Invoke(result);
+			}
+			catch (Exception ex)
+			{
+				ErrorCollector.Instance.Write("Check of " + path + " failed: " + ex.Message);
+			}
+			finally
+			{
+				checking = false;
+				CheckCommand.NotifyCanExecuteChanged();
 			}
 		}
 

@@ -1,6 +1,8 @@
 using Arranger.Model;
 using Arranger.Model.Binary;
 using Arranger.Model.Support;
+using Arranger.Model.Indexing;
+using Arranger.View;
 using Arranger.View.Converters;
 using Arranger.ViewModel;
 using Microsoft.UI.Input;
@@ -42,6 +44,7 @@ namespace Arranger
 
 			ViewModel.Preview.RichContentReady += OnRichContentReady;
 			ViewModel.SourceSelectionRequested += OnSourceSelectionRequested;
+			ViewModel.CheckCompleted += OnCheckCompleted;
 			RootGrid.Loaded += RootGrid_Loaded;
 		}
 
@@ -194,6 +197,11 @@ namespace Arranger
 
 		private void RootGrid_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
 		{
+			// while a popup is open its keys must not run commands in the main window
+			if (isDialogOpen)
+			{
+				return;
+			}
 			if (IsModifierDown(VirtualKey.Control) || IsModifierDown(VirtualKey.Menu) || IsModifierDown(VirtualKey.Shift))
 			{
 				return;
@@ -213,16 +221,15 @@ namespace Arranger
 				case VirtualKey.F:
 					e.Handled = Execute(ViewModel.ForkCommand);
 					break;
+				case VirtualKey.C:
+					e.Handled = Execute(ViewModel.CheckCommand);
+					break;
 				case VirtualKey.F5:
 					ViewModel.Refresh();
 					e.Handled = true;
 					break;
 				case VirtualKey.F11:
 					ToggleFullScreen();
-					e.Handled = true;
-					break;
-				case VirtualKey.Escape:
-					Close();
 					e.Handled = true;
 					break;
 			}
@@ -323,6 +330,34 @@ namespace Arranger
 			MenuFlyout menu = FolderContextMenu.Create(fullPath, ViewModel);
 			menu.ShowAt(tree, e.GetPosition(tree));
 			e.Handled = true;
+		}
+
+		#endregion
+
+		#region Check (C)
+
+		private bool isDialogOpen;
+
+		private async void OnCheckCompleted(FileCheckResult result)
+		{
+			if (isDialogOpen)
+			{
+				return; // only one ContentDialog can be open at a time
+			}
+			isDialogOpen = true;
+			try
+			{
+				ContentDialog dialog = FileCheckDialog.Create(result, RootGrid.XamlRoot, RootGrid.ActualTheme);
+				await dialog.ShowAsync();
+			}
+			catch (Exception ex)
+			{
+				ShowMessage("Cannot show the check result: " + ex.Message, InfoBarSeverity.Error);
+			}
+			finally
+			{
+				isDialogOpen = false;
+			}
 		}
 
 		#endregion
