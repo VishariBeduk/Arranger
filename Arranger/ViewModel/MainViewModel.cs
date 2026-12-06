@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Arranger.ViewModel
@@ -73,7 +74,8 @@ namespace Arranger.ViewModel
 		}
 
 		/// <summary>
-		/// F5: reread Arranger.json and both trees.
+		/// F5: reread Arranger.json and the destination tree; in the source tree only the
+		/// selected folder (or the folder of the selected file) and everything below it.
 		/// </summary>
 		public void Refresh()
 		{
@@ -82,7 +84,53 @@ namespace Arranger.ViewModel
 				return;
 			}
 			ConfigurationHandler.Instance.Reload();
-			LoadTrees();
+			SelectedDestinationNode = null;
+			DestinationRoots.Clear();
+			DestinationRoots.Add(DestinationNode.CreateRoot(Context.StructuredRoot, ConfigurationHandler.Instance.Configuration));
+
+			RefreshSource();
+		}
+
+		private void RefreshSource()
+		{
+			SourceNode root = SourceRoots.FirstOrDefault();
+			if (root == null)
+			{
+				return;
+			}
+			if (!Directory.Exists(root.FullPath))
+			{
+				ErrorCollector.Instance.Write("The source folder " + root.FullPath + " no longer exists.");
+				return;
+			}
+
+			SourceNode current = selectedSourceNode;
+			SourceNode start = current ?? root;
+			if (!start.IsFolder)
+			{
+				start = start.Parent;
+			}
+			// the folder itself may have been deleted or renamed outside the app
+			while (start.Parent != null && (!start.IsAttachedTo(root) || !Directory.Exists(start.FullPath)))
+			{
+				start = start.Parent;
+			}
+
+			start.Refresh();
+
+			if (current == null)
+			{
+				return;
+			}
+			if (current.IsAttachedTo(root))
+			{
+				Reselect(); // the file may have changed: update preview and target
+			}
+			else
+			{
+				SelectedSourceNode = start;
+				SourceSelectionRequested?.Invoke(start);
+			}
 		}
 
 		#region Selection
@@ -180,6 +228,25 @@ namespace Arranger.ViewModel
 			private set => SetProperty(ref destinationDateText, value);
 		}
 
+		/// <summary>
+		/// Shown only when the dates are equal: then the size decides, bigger is better.
+		/// </summary>
+		private string sizeText = string.Empty;
+		public string SizeText
+		{
+			get => sizeText;
+			private set => SetProperty(ref sizeText, value);
+		}
+
+		private static string DescribeSizes(long source, long destination)
+		{
+			string verdict = source > destination ? "source is BIGGER"
+				: source < destination ? "destination is BIGGER"
+				: "same size";
+			return "Size  source " + source.ToString("N0") + "    destination " + destination.ToString("N0")
+				+ " bytes    " + verdict;
+		}
+
 		private DateComparison comparison = DateComparison.None;
 		public DateComparison Comparison
 		{
@@ -226,6 +293,7 @@ namespace Arranger.ViewModel
 			YearText = string.Empty;
 			SourceDateText = string.Empty;
 			DestinationDateText = string.Empty;
+			SizeText = string.Empty;
 			Comparison = DateComparison.None;
 
 			if (fi != null)
@@ -263,6 +331,10 @@ namespace Arranger.ViewModel
 						+ "    modified  " + target.LastWriteTime.ToString("yyyy/MM/dd  HH:mm:ss");
 					// LastWriteTime: CreationTime only tells which copy was made last
 					Comparison = Compare(fi.LastWriteTime, target.LastWriteTime);
+					if (Comparison == DateComparison.Equal)
+					{
+						SizeText = DescribeSizes(fi.Length, target.Length);
+					}
 				}
 				TargetPath = path;
 			}

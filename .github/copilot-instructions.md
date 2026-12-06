@@ -19,7 +19,7 @@ The app is unpackaged and self-contained (`WindowsPackageType=None`, `WindowsApp
 1. Copy the path of the source folder to the clipboard (text, or the folder itself in Windows Explorer).
 2. `<root of that disk>\Structured` must exist.
 3. The destination structure is read from `C:\Home\Arranger.json` (an example is written when missing). Configured folders without children are categories; files go into a year folder below them.
-4. Keys: **M** move, **R** replace (target exists), **D** delete to Recycle Bin, **F** fork (open with associated app), **F5** reload config and trees, **F11** full screen, **Esc** close.
+4. Keys: **M** move, **R** replace (target exists), **D** delete to Recycle Bin, **F** fork (open with associated app), **F5** reload config and destination tree, and reread the source tree from the selected folder (or the selected file's folder) downwards, **F11** full screen, **Esc** close.
 
 ## Architecture
 

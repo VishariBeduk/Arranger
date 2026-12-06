@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -133,6 +134,111 @@ namespace Arranger.Model
 				Support.ErrorCollector.Instance.Write("Unable to read folder " + FullPath + Environment.NewLine + e.Message);
 			}
 			HasUnrealizedChildren = false;
+		}
+
+		/// <summary>
+		/// Rereads this folder and every loaded folder below it, after changes made outside the app.
+		/// Nodes that still exist are kept, so their expansion state and the selection survive;
+		/// vanished entries are removed and new ones inserted at their sorted position.
+		/// </summary>
+		public void Refresh()
+		{
+			if (!IsFolder)
+			{
+				return;
+			}
+			if (!loaded)
+			{
+				// not read yet: expanding it later reads the current content anyway
+				HasUnrealizedChildren = HasEntries(FullPath);
+				return;
+			}
+
+			DirectoryInfo[] folders;
+			FileInfo[] files;
+			try
+			{
+				var di = new DirectoryInfo(FullPath);
+				folders = di.GetDirectories()
+					.Where(x => (x.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0)
+					.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+					.ToArray();
+				files = di.GetFiles()
+					.Where(x => (x.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0)
+					.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+					.ToArray();
+			}
+			catch (Exception e)
+			{
+				Support.ErrorCollector.Instance.Write("Unable to read folder " + FullPath + Environment.NewLine + e.Message);
+				return;
+			}
+
+			// Ordinal on purpose: a rename that only changes case must produce a node with the new name
+			var existing = Children.ToDictionary(x => Key(x.FullPath, x.IsFolder), StringComparer.Ordinal);
+			var wanted = folders.Select(x => GetOrCreate(existing, x.FullName, true))
+				.Concat(files.Select(x => GetOrCreate(existing, x.FullName, false)))
+				.ToList();
+
+			var keep = new HashSet<SourceNode>(wanted);
+			for (int i = Children.Count - 1; i >= 0; i--)
+			{
+				if (!keep.Contains(Children[i]))
+				{
+					Children.RemoveAt(i);
+				}
+			}
+			for (int i = 0; i < wanted.Count; i++)
+			{
+				if (i < Children.Count && Children[i] == wanted[i])
+				{
+					continue;
+				}
+				Children.Remove(wanted[i]); // no-op for a new node
+				Children.Insert(i, wanted[i]);
+			}
+
+			foreach (SourceNode child in Children)
+			{
+				if (child.IsFolder)
+				{
+					child.Refresh();
+				}
+				else
+				{
+					child.File.Refresh();
+					child.OnPropertyChanged(nameof(Details));
+				}
+			}
+		}
+
+		private static string Key(string fullPath, bool isFolder)
+		{
+			return (isFolder ? "D|" : "F|") + fullPath;
+		}
+
+		private SourceNode GetOrCreate(Dictionary<string, SourceNode> existing, string fullPath, bool isFolder)
+		{
+			return existing.TryGetValue(Key(fullPath, isFolder), out SourceNode node)
+				? node
+				: new SourceNode(fullPath, isFolder, this);
+		}
+
+		/// <summary>
+		/// True while this node is still part of the tree below root (not removed by a refresh or an operation).
+		/// </summary>
+		public bool IsAttachedTo(SourceNode root)
+		{
+			SourceNode node = this;
+			while (node.Parent != null)
+			{
+				if (!node.Parent.Children.Contains(node))
+				{
+					return false;
+				}
+				node = node.Parent;
+			}
+			return node == root;
 		}
 
 		/// <summary>

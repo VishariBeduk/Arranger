@@ -84,7 +84,7 @@
 						<StackPanel Orientation="Horizontal" Spacing="8">
 							<FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
 							<TextBlock Text="{x:Bind Name}" />
-							<TextBlock Text="{x:Bind Details}" Foreground="{StaticResource SecondaryTextBrush}" />
+							<TextBlock Text="{x:Bind Details, Mode=OneWay}" Foreground="{StaticResource SecondaryTextBrush}" />
 						</StackPanel>
 					</TreeViewItem>
 				</DataTemplate>
@@ -220,6 +220,7 @@
 					VerticalAlignment="Center">
 					<TextBlock Text="{x:Bind ViewModel.ComparisonText, Mode=OneWay}" Foreground="#FF14161A" FontSize="12" FontWeight="SemiBold" />
 				</Border>
+				<TextBlock Text="{x:Bind ViewModel.SizeText, Mode=OneWay}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" VerticalAlignment="Center" />
 			</StackPanel>
 
 			<StackPanel Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
