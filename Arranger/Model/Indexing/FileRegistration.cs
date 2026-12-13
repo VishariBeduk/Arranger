@@ -22,6 +22,30 @@ namespace Arranger.Model.Indexing
 		public DateTimeOffset Created { get; set; }
 
 		public string FullPath => Path.Combine(FolderPath ?? string.Empty, (Name ?? string.Empty) + (Extension ?? string.Empty));
+
+		/// <summary>What is at <see cref="FullPath"/> now, checked on this computer during the check.</summary>
+		public DiskState DiskState { get; set; } = DiskState.NotChecked;
+
+		/// <summary>Size of the file at <see cref="FullPath"/> now, when it exists on this computer.</summary>
+		public long? DiskSize { get; set; }
+	}
+
+	/// <summary>
+	/// The index is a snapshot: the file at a registered path may have been replaced or removed since,
+	/// or the path may now belong to another disk that got the same drive letter.
+	/// </summary>
+	public enum DiskState
+	{
+		/// <summary>Registered on another host: cannot be checked from here.</summary>
+		NotChecked,
+		/// <summary>The file exists with the same size and checksum.</summary>
+		Same,
+		/// <summary>The file exists but its size or checksum differs: the registration is not this file (any more).</summary>
+		Different,
+		/// <summary>No file at that path (removed, renamed, or the disk is not connected).</summary>
+		Missing,
+		/// <summary>The file exists but could not be read.</summary>
+		Unreadable
 	}
 
 	/// <summary>

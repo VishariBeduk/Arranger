@@ -31,7 +31,43 @@ namespace Arranger.Model.Indexing
 			var file = new FileInfo(filePath);
 			long size = file.Length;
 			string checksum = FileChecksum.Calculate(filePath);
-			return new FileCheckResult(file.FullName, size, checksum, Find(checksum, size));
+			IReadOnlyList<FileRegistration> registrations = Find(checksum, size);
+			foreach (FileRegistration registration in registrations)
+			{
+				VerifyOnDisk(registration, checksum);
+			}
+			return new FileCheckResult(file.FullName, size, checksum, registrations);
+		}
+
+		/// <summary>
+		/// The database only says what was at a path when it was indexed. For registrations of this computer,
+		/// look at the file that is there now, so a different file is not reported as a copy.
+		/// </summary>
+		private static void VerifyOnDisk(FileRegistration registration, string checksum)
+		{
+			if (!string.Equals(registration.HostName, Environment.MachineName, StringComparison.OrdinalIgnoreCase))
+			{
+				registration.DiskState = DiskState.NotChecked;
+				return;
+			}
+			try
+			{
+				var file = new FileInfo(registration.FullPath);
+				if (!file.Exists)
+				{
+					registration.DiskState = DiskState.Missing;
+					return;
+				}
+				registration.DiskSize = file.Length;
+				registration.DiskState = file.Length == registration.Size
+					&& FileChecksum.Calculate(file.FullName) == checksum
+					? DiskState.Same
+					: DiskState.Different;
+			}
+			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+			{
+				registration.DiskState = DiskState.Unreadable;
+			}
 		}
 
 		public static IReadOnlyList<FileRegistration> Find(string checksum, long size)

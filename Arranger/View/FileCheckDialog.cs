@@ -77,6 +77,9 @@ namespace Arranger.View
 			AddField(grid, "Size", FormatSize(registration.Size));
 			AddField(grid, "Created", registration.Created.ToLocalTime().ToString("yyyy/MM/dd  HH:mm:ss"));
 			AddField(grid, "File id", registration.FileId.ToString());
+			AddField(grid, "On disk", DescribeDiskState(registration),
+				bold: registration.DiskState == DiskState.Different,
+				danger: registration.DiskState == DiskState.Different);
 
 			return new Border
 			{
@@ -84,7 +87,8 @@ namespace Arranger.View
 				Padding = new Thickness(12, 8, 12, 8),
 				CornerRadius = new CornerRadius(6),
 				BorderThickness = new Thickness(1),
-				BorderBrush = (Brush)Application.Current.Resources["PaneBorderBrush"],
+				BorderBrush = (Brush)Application.Current.Resources[
+					registration.DiskState == DiskState.Different ? "DangerTextBrush" : "PaneBorderBrush"],
 				Background = (Brush)Application.Current.Resources["PaneBackgroundBrush"]
 			};
 		}
@@ -97,7 +101,26 @@ namespace Arranger.View
 			return grid;
 		}
 
-		private static void AddField(Grid grid, string label, string value, bool bold = false)
+		private static string DescribeDiskState(FileRegistration registration)
+		{
+			switch (registration.DiskState)
+			{
+				case DiskState.Same:
+					return "Same file (size and checksum match)";
+				case DiskState.Different:
+					return registration.DiskSize == registration.Size
+						? "DIFFERENT FILE: same size, but the checksum differs. The index is out of date for this path"
+						: "DIFFERENT FILE: now " + FormatSize(registration.DiskSize ?? 0) + ". The index is out of date for this path";
+				case DiskState.Missing:
+					return "Not found (removed, renamed, or the disk is not connected)";
+				case DiskState.Unreadable:
+					return "Exists but could not be read";
+				default:
+					return "Not checked (registered on another host)";
+			}
+		}
+
+		private static void AddField(Grid grid, string label, string value, bool bold = false, bool danger = false)
 		{
 			int row = grid.RowDefinitions.Count;
 			grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -117,6 +140,10 @@ namespace Arranger.View
 				TextWrapping = TextWrapping.Wrap,
 				FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal
 			};
+			if (danger)
+			{
+				valueBlock.Foreground = (Brush)Application.Current.Resources["DangerTextBrush"];
+			}
 			Grid.SetRow(valueBlock, row);
 			Grid.SetColumn(valueBlock, 1);
 			grid.Children.Add(valueBlock);
